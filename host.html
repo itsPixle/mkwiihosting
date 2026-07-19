@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MK WII - پنل کست‌کننده</title>
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<style>
+  *{ box-sizing:border-box; }
+  body{
+    margin:0; background:#0a1f14;
+    font-family: Tahoma, Arial, sans-serif; color:#f1f6ec;
+  }
+  #setup{ padding: 40px 20px; text-align:center; }
+  h2{ color:#8cf0a8; }
+  input{
+    font-size:1.05rem; padding:10px; margin:8px;
+    border:2px solid #1a6e3a; background:#122a1c; color:#f1f6ec;
+    width: 220px;
+  }
+  button{
+    font-size:1.1rem; padding:10px 24px; margin:10px;
+    background:#2fae5b; border:3px solid #1a6e3a; color:#0a1f14;
+    font-weight:bold; cursor:pointer;
+  }
+  button:hover{ background:#8cf0a8; }
+  #status{ color:#9fb8a6; margin-top:10px; }
+
+  #grid{
+    display:none;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap:6px; padding:6px;
+  }
+  .tile{ position:relative; border:2px solid #1a6e3a; background:#000; }
+  .tile video{ width:100%; display:block; }
+  .label{
+    position:absolute; bottom:4px; right:6px;
+    background:rgba(10,31,20,.85); color:#8cf0a8;
+    padding:2px 10px; font-size:.9rem; border:1px solid #1a6e3a;
+  }
+</style>
+</head>
+<body>
+  <div id="setup">
+    <h2>پنل کست‌کننده</h2>
+    <div><input id="room" placeholder="یه کد اتاق بساز (مثلا 4127x)"></div>
+    <button id="startBtn">شروع</button>
+    <p id="status"></p>
+  </div>
+  <div id="grid"></div>
+
+<script>
+document.getElementById('startBtn').onclick = () => {
+  const room = document.getElementById('room').value.trim();
+  if(!room){ alert('یه کد اتاق بساز'); return; }
+
+  const peer = new Peer(room + '-host');
+  const grid = document.getElementById('grid');
+  const status = document.getElementById('status');
+
+  peer.on('open', () => {
+    status.innerText = 'اتاق فعاله: «' + room + '» — همین کد رو به بازیکن‌ها بده';
+  });
+
+  peer.on('call', call => {
+    call.answer();
+    call.on('stream', remoteStream => {
+      const tile = document.createElement('div');
+      tile.className = 'tile';
+
+      const video = document.createElement('video');
+      video.srcObject = remoteStream;
+      video.autoplay = true;
+      video.playsInline = true;
+      video.muted = false;
+
+      const label = document.createElement('div');
+      label.className = 'label';
+      label.innerText = (call.metadata && call.metadata.name) || 'Player';
+
+      tile.appendChild(video);
+      tile.appendChild(label);
+      grid.appendChild(tile);
+
+      call.on('close', () => tile.remove());
+    });
+  });
+
+  peer.on('error', err => { status.innerText = 'خطا: ' + err.type; });
+
+  document.getElementById('setup').style.display = 'none';
+  grid.style.display = 'grid';
+};
+</script>
+</body>
+</html>

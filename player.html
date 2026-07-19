@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>پخش صفحه - MK WII</title>
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<style>
+  body{
+    font-family: Tahoma, Arial, sans-serif;
+    background:#0a1f14; color:#f1f6ec;
+    text-align:center; padding: 40px 20px;
+    margin:0;
+  }
+  h2{ color:#8cf0a8; }
+  input{
+    font-size:1.05rem; padding:10px; margin:8px;
+    border:2px solid #1a6e3a; background:#122a1c; color:#f1f6ec;
+    width: 220px;
+  }
+  button{
+    font-size:1.1rem; padding:10px 24px; margin:10px;
+    background:#2fae5b; border:3px solid #1a6e3a; color:#0a1f14;
+    font-weight:bold; cursor:pointer;
+  }
+  button:hover{ background:#8cf0a8; }
+  #status{ margin-top:22px; color:#9fb8a6; min-height: 24px; }
+</style>
+</head>
+<body>
+  <h2>پخش صفحه برای مسابقه</h2>
+  <div id="setup">
+    <div><input id="room" placeholder="کد اتاق (از کست‌کننده بگیر)"></div>
+    <div><input id="name" placeholder="اسمت رو بنویس"></div>
+    <button id="startBtn">شروع اشتراک صفحه</button>
+  </div>
+  <div id="status"></div>
+
+<script>
+const statusEl = document.getElementById('status');
+
+document.getElementById('startBtn').onclick = async () => {
+  const room = document.getElementById('room').value.trim();
+  const name = document.getElementById('name').value.trim() || 'Player';
+  if(!room){ alert('کد اتاق رو بزن'); return; }
+
+  statusEl.innerText = 'در حال گرفتن دسترسی صفحه...';
+  let stream;
+  try{
+    stream = await navigator.mediaDevices.getDisplayMedia({ video:true, audio:true });
+  }catch(e){
+    statusEl.innerText = 'دسترسی رد شد یا خطا داد.';
+    return;
+  }
+
+  const myId = room + '-player-' + Math.random().toString(36).slice(2,7);
+  const peer = new Peer(myId);
+
+  peer.on('open', () => {
+    statusEl.innerText = 'وصل شدی، در حال تماس با کست‌کننده...';
+    const call = peer.call(room + '-host', stream, { metadata: { name } });
+    if(!call){
+      statusEl.innerText = 'کست‌کننده هنوز صفحه‌ی خودشو باز نکرده. صبر کن و دوباره تلاش کن.';
+      return;
+    }
+    call.on('close', () => { statusEl.innerText = 'اتصال قطع شد.'; });
+    statusEl.innerText = 'وصل شدی! صفحه‌ت داره پخش می‌شه.';
+  });
+
+  peer.on('error', err => { statusEl.innerText = 'خطا: ' + err.type; });
+
+  stream.getVideoTracks()[0].onended = () => {
+    statusEl.innerText = 'اشتراک صفحه متوقف شد.';
+  };
+};
+</script>
+</body>
+</html>
